@@ -1,0 +1,733 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gourmet Local | Sifatli Taomlar</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,400;0,700;0,900;1,900&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+        :root {
+            --accent:     #ff7e00;
+            --accent-dim: rgba(255,126,0,0.10);
+            --bg:         #040404;
+            --transition: 0.55s cubic-bezier(0.4,0,0.2,1);
+        }
+
+        html, body {
+            height: 100%;
+            background: var(--bg);
+            font-family: 'Montserrat', sans-serif;
+            color: #fff;
+            overflow: hidden;
+        }
+
+        /* ============================================================
+           ORQA FON — GLOW SPLIT
+        ============================================================ */
+        #glow-bg {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            pointer-events: none;
+            overflow: hidden;
+        }
+        #glow-main {
+            position: absolute;
+            top: -25%; right: -20%;
+            width: 85vw; height: 110vh;
+            border-radius: 50%;
+            transition: background var(--transition);
+            background: radial-gradient(circle at 60% 40%, rgba(255,126,0,0.22) 0%, rgba(255,126,0,0.07) 38%, transparent 68%);
+        }
+        #glow-secondary {
+            position: absolute;
+            bottom: -35%; right: 2%;
+            width: 65vw; height: 85vh;
+            border-radius: 50%;
+            transition: background var(--transition);
+            background: radial-gradient(circle at 50% 50%, rgba(255,126,0,0.09) 0%, transparent 58%);
+        }
+        #glow-ambient {
+            position: absolute;
+            bottom: -20%; left: -10%;
+            width: 50vw; height: 70vh;
+            border-radius: 50%;
+            transition: background var(--transition);
+            background: radial-gradient(circle, rgba(255,126,0,0.04) 0%, transparent 60%);
+        }
+        #ghost-img {
+            position: absolute;
+            right: -4%; top: 50%;
+            transform: translateY(-50%) scale(1.02);
+            width: 58vw; height: 92vh;
+            object-fit: contain;
+            opacity: 0;
+            filter: blur(3px) saturate(0.2) brightness(0.4);
+            transition: opacity 0.75s ease, transform 0.75s ease;
+            pointer-events: none;
+            mix-blend-mode: luminosity;
+        }
+        #ghost-img.visible {
+            opacity: 0.15;
+            transform: translateY(-50%) scale(1.07);
+        }
+        #split-line {
+            position: absolute;
+            top: 0; left: 28%;
+            width: 1px; height: 100%;
+            background: linear-gradient(to bottom,
+                transparent 0%,
+                rgba(255,126,0,0.05) 25%,
+                rgba(255,126,0,0.14) 50%,
+                rgba(255,126,0,0.05) 75%,
+                transparent 100%);
+            transform: skewX(-6deg);
+        }
+        #particles { position: absolute; inset: 0; }
+        .particle {
+            position: absolute;
+            border-radius: 50%;
+            opacity: 0;
+            animation: fp 5s ease-in-out infinite;
+        }
+        @keyframes fp {
+            0%   { opacity: 0; transform: translateY(0) scale(0.4); }
+            35%  { opacity: 0.07; }
+            65%  { opacity: 0.04; }
+            100% { opacity: 0; transform: translateY(-50px) scale(1.1); }
+        }
+
+        /* ============================================================
+           LAYOUT
+        ============================================================ */
+        .app-shell {
+            position: relative;
+            z-index: 1;
+            height: 100vh;
+            display: flex;
+            padding: 18px;
+            gap: 14px;
+        }
+
+        /* ============================================================
+           SIDEBAR
+        ============================================================ */
+        .sidebar {
+            width: 252px;
+            flex-shrink: 0;
+            background: rgba(255,255,255,0.007);
+            backdrop-filter: blur(64px) saturate(1.7) brightness(1.08);
+            -webkit-backdrop-filter: blur(64px) saturate(1.7) brightness(1.08);
+            border: 1px solid rgba(255,255,255,0.032);
+            border-radius: 22px;
+            padding: 26px 18px 20px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .logo {
+            display: flex; align-items: center; gap: 11px;
+            margin-bottom: 30px;
+        }
+        .logo-icon {
+            width: 38px; height: 38px;
+            background: var(--accent);
+            border-radius: 11px;
+            display: flex; align-items: center; justify-content: center;
+            flex-shrink: 0;
+        }
+        .logo-icon i { color: #000; font-size: 15px; }
+        .logo-text { font-size: 19px; font-weight: 900; font-style: italic; letter-spacing: -1px; }
+
+        .nav-list { flex: 1; display: flex; flex-direction: column; gap: 3px; }
+
+        .nav-item {
+            display: flex; align-items: center; gap: 12px;
+            padding: 13px 14px;
+            border-radius: 13px;
+            cursor: pointer;
+            font-weight: 800; font-size: 10px;
+            text-transform: uppercase; letter-spacing: 1.6px;
+            color: rgba(255,255,255,0.18);
+            border-left: 3px solid transparent;
+            position: relative; overflow: hidden;
+            transition: color 0.28s, background 0.28s, border-color 0.28s;
+        }
+        .nav-item::before {
+            content: '';
+            position: absolute; inset: 0;
+            background: linear-gradient(90deg, var(--accent-dim), transparent);
+            opacity: 0;
+            transition: opacity 0.28s;
+        }
+        .nav-item:hover { color: rgba(255,255,255,0.42); }
+        .nav-item:hover::before { opacity: 0.5; }
+        .nav-item.active {
+            color: var(--accent);
+            border-left-color: var(--accent);
+            background: rgba(255,126,0,0.055);
+        }
+        .nav-item.active::before { opacity: 1; }
+
+        /* Aksiya nav item */
+        .nav-item.promo-item { color: rgba(255,210,0,0.3); }
+        .nav-item.promo-item::before { background: linear-gradient(90deg, rgba(255,210,0,0.07), transparent); }
+        .nav-item.promo-item:hover { color: rgba(255,210,0,0.55); }
+        .nav-item.promo-item.active {
+            color: #ffd200;
+            border-left-color: #ffd200;
+            background: rgba(255,210,0,0.055);
+        }
+        .nav-item.promo-item.active::before { opacity: 1; background: linear-gradient(90deg, rgba(255,210,0,0.09), transparent); }
+
+        .nav-icon {
+            width: 30px; height: 30px;
+            border-radius: 8px;
+            background: rgba(255,255,255,0.025);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 12px; flex-shrink: 0;
+            transition: background 0.28s;
+        }
+        .nav-item.active .nav-icon { background: rgba(255,126,0,0.13); color: var(--accent); }
+        .nav-item.promo-item.active .nav-icon { background: rgba(255,210,0,0.11); color: #ffd200; }
+
+        .nav-count {
+            margin-left: auto;
+            font-size: 8.5px;
+            background: rgba(255,255,255,0.042);
+            padding: 3px 7px; border-radius: 20px;
+            color: rgba(255,255,255,0.22); font-weight: 700;
+        }
+        .nav-item.active .nav-count { background: rgba(255,126,0,0.13); color: var(--accent); }
+        .nav-item.promo-item.active .nav-count { background: rgba(255,210,0,0.11); color: #ffd200; }
+
+        .nav-divider {
+            height: 1px;
+            background: rgba(255,255,255,0.035);
+            margin: 9px 4px;
+        }
+
+        /* Sidebar pastki — savat */
+        .sidebar-footer { margin-top: 14px; }
+        .cart-btn {
+            width: 100%;
+            background: var(--accent);
+            color: #000;
+            border: none; cursor: pointer;
+            border-radius: 14px; padding: 14px;
+            font-weight: 900; font-size: 10px;
+            letter-spacing: 2px; text-transform: uppercase;
+            display: flex; align-items: center; justify-content: center; gap: 10px;
+            box-shadow: 0 8px 28px rgba(255,126,0,0.20);
+            transition: transform 0.2s, box-shadow 0.2s;
+            position: relative;
+        }
+        .cart-btn:hover { transform: translateY(-2px); box-shadow: 0 12px 36px rgba(255,126,0,0.30); }
+        .cart-btn:active { transform: scale(0.97); }
+        .cart-badge {
+            position: absolute; top: -7px; right: -7px;
+            width: 20px; height: 20px;
+            background: #fff; color: #000;
+            border-radius: 50%; font-size: 9px; font-weight: 900;
+            display: none; align-items: center; justify-content: center;
+        }
+
+        /* ============================================================
+           MAIN
+        ============================================================ */
+        .main {
+            flex: 1; display: flex; flex-direction: column;
+            overflow: hidden; padding-top: 4px;
+        }
+
+        /* HERO */
+        .hero {
+            display: grid;
+            grid-template-columns: 1fr 400px;
+            align-items: center;
+            flex: 1; min-height: 0;
+        }
+        .hero-content { padding-right: 16px; }
+
+        .hero-line {
+            width: 44px; height: 3px;
+            background: var(--accent);
+            margin-bottom: 18px; border-radius: 2px;
+            transition: background 0.4s;
+        }
+        .hero-line.promo { background: #ffd200; }
+
+        #hero-title {
+            font-size: clamp(48px, 5.8vw, 78px);
+            font-weight: 900; font-style: italic;
+            line-height: 0.88; text-transform: uppercase; letter-spacing: -2px;
+            transition: opacity 0.3s, transform 0.3s;
+        }
+        #hero-title.changing { opacity: 0; transform: translateX(-14px); }
+
+        .hero-desc {
+            color: rgba(255,255,255,0.16);
+            font-size: 11.5px; font-weight: 500;
+            line-height: 1.85; max-width: 310px;
+            margin-top: 14px; transition: opacity 0.3s;
+        }
+
+        /* SEARCH */
+        .search-row {
+            display: flex; align-items: center; gap: 10px;
+            max-width: 390px; margin-top: 26px;
+        }
+        .search-box {
+            flex: 1;
+            background: rgba(255,255,255,0.022);
+            border: 1px solid rgba(255,255,255,0.055);
+            border-radius: 14px; padding: 13px 16px;
+            display: flex; align-items: center; gap: 11px;
+            backdrop-filter: blur(24px);
+            -webkit-backdrop-filter: blur(24px);
+            transition: border-color 0.2s, background 0.2s;
+        }
+        .search-box:focus-within {
+            border-color: rgba(255,126,0,0.35);
+            background: rgba(255,255,255,0.032);
+        }
+        .search-box i { color: var(--accent); font-size: 12px; }
+        .search-box input {
+            background: none; border: none; outline: none;
+            color: #fff; font-size: 11.5px; font-weight: 600;
+            font-family: 'Montserrat', sans-serif; width: 100%;
+        }
+        .search-box input::placeholder { color: rgba(255,255,255,0.14); }
+
+        .filter-btn {
+            width: 47px; height: 47px;
+            background: rgba(255,255,255,0.022);
+            border: 1px solid rgba(255,255,255,0.055);
+            border-radius: 13px;
+            display: flex; align-items: center; justify-content: center;
+            cursor: pointer; color: rgba(255,255,255,0.28);
+            backdrop-filter: blur(24px);
+            transition: border-color 0.2s, color 0.2s;
+        }
+        .filter-btn:hover { border-color: rgba(255,126,0,0.32); color: var(--accent); }
+
+        /* HERO IMAGE */
+        .hero-img-wrap {
+            display: flex; align-items: center; justify-content: center;
+            height: 100%;
+        }
+        #main-img {
+            max-width: 100%; max-height: 400px;
+            object-fit: contain;
+            filter: drop-shadow(0 40px 65px rgba(0,0,0,0.95)) drop-shadow(0 0 70px rgba(255,126,0,0.07));
+            transition: opacity 0.5s ease, transform 0.5s ease;
+            pointer-events: none;
+        }
+        #main-img.changing { opacity: 0; transform: scale(0.87) translateY(14px); }
+
+        /* ============================================================
+           AKSIYALAR — maxsus banner
+        ============================================================ */
+        .promo-banner {
+            display: none;
+            flex-direction: column;
+            gap: 11px;
+            margin-top: 22px;
+            max-width: 380px;
+        }
+        .promo-banner.visible { display: flex; }
+
+        .promo-card {
+            background: rgba(255,210,0,0.035);
+            border: 1px solid rgba(255,210,0,0.10);
+            border-radius: 16px;
+            padding: 15px 17px;
+            display: flex; align-items: center; gap: 14px;
+            backdrop-filter: blur(28px);
+            -webkit-backdrop-filter: blur(28px);
+            transition: border-color 0.22s, background 0.22s;
+            cursor: pointer;
+            animation: card-in 0.38s ease both;
+        }
+        .promo-card:hover {
+            border-color: rgba(255,210,0,0.22);
+            background: rgba(255,210,0,0.065);
+        }
+        .promo-badge {
+            min-width: 50px; height: 50px;
+            background: rgba(255,210,0,0.10);
+            border-radius: 12px;
+            display: flex; align-items: center; justify-content: center;
+            flex-direction: column; gap: 1px;
+        }
+        .promo-badge .pct { font-size: 15px; font-weight: 900; color: #ffd200; line-height: 1; }
+        .promo-badge .off { font-size: 6.5px; font-weight: 800; color: rgba(255,210,0,0.55); letter-spacing: 1px; }
+        .promo-info { flex: 1; }
+        .promo-title { font-size: 11px; font-weight: 800; letter-spacing: 0.4px; color: rgba(255,255,255,0.85); margin-bottom: 4px; }
+        .promo-sub { font-size: 9px; color: rgba(255,255,255,0.22); font-weight: 600; line-height: 1.6; }
+        .promo-arrow { color: rgba(255,210,0,0.35); font-size: 12px; }
+
+        /* ============================================================
+           PRODUCT CARDS
+        ============================================================ */
+        .products-wrap { margin-top: 18px; }
+        .products-scroll {
+            display: flex; gap: 11px;
+            overflow-x: auto; padding-bottom: 4px;
+            scrollbar-width: thin;
+            scrollbar-color: var(--accent) transparent;
+        }
+        .products-scroll::-webkit-scrollbar { height: 2px; }
+        .products-scroll::-webkit-scrollbar-thumb { background: var(--accent); border-radius: 10px; }
+
+        .product-card {
+            min-width: 208px;
+            background: rgba(255,255,255,0.016);
+            border: 1px solid rgba(255,255,255,0.045);
+            backdrop-filter: blur(36px) saturate(1.3);
+            -webkit-backdrop-filter: blur(36px) saturate(1.3);
+            border-radius: 18px; padding: 18px 15px;
+            display: flex; flex-direction: column; gap: 11px;
+            transition: border-color 0.28s, transform 0.28s, background 0.28s;
+            cursor: pointer;
+            animation: card-in 0.38s ease both;
+        }
+        @keyframes card-in {
+            from { opacity: 0; transform: translateY(14px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+        .product-card:hover {
+            border-color: rgba(255,126,0,0.18);
+            background: rgba(255,255,255,0.028);
+            transform: translateY(-4px);
+        }
+        .card-img {
+            height: 98px;
+            display: flex; align-items: center; justify-content: center; overflow: hidden;
+        }
+        .card-img img {
+            max-height: 100%; max-width: 100%;
+            object-fit: contain;
+            transition: transform 0.4s ease;
+            pointer-events: none;
+        }
+        .product-card:hover .card-img img { transform: scale(1.12); }
+        .card-name {
+            font-size: 8.5px; font-weight: 800;
+            text-transform: uppercase; letter-spacing: 1.4px;
+            color: rgba(255,255,255,0.2); text-align: center;
+        }
+        .card-bottom { display: flex; justify-content: space-between; align-items: center; }
+        .card-price { font-size: 19px; font-weight: 900; color: var(--accent); letter-spacing: -0.5px; }
+        .add-btn {
+            width: 33px; height: 33px;
+            border-radius: 9px;
+            background: rgba(255,255,255,0.035);
+            border: 1px solid rgba(255,255,255,0.06);
+            color: rgba(255,255,255,0.45);
+            font-size: 14px;
+            display: flex; align-items: center; justify-content: center;
+            cursor: pointer;
+            transition: background 0.2s, border-color 0.2s, transform 0.15s, color 0.2s;
+        }
+        .add-btn:hover { background: var(--accent); border-color: var(--accent); color: #000; }
+        .add-btn:active { transform: scale(0.86); }
+    </style>
+</head>
+<body>
+
+<!-- GLOW SPLIT ORQA FON -->
+<div id="glow-bg">
+    <div id="glow-main"></div>
+    <div id="glow-secondary"></div>
+    <div id="glow-ambient"></div>
+    <img id="ghost-img" src="" alt="">
+    <div id="split-line"></div>
+    <div id="particles"></div>
+</div>
+
+<!-- APP -->
+<div class="app-shell">
+
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
+        <div class="logo">
+            <div class="logo-icon"><i class="fa-solid fa-utensils"></i></div>
+            <span class="logo-text">GOURMET</span>
+        </div>
+        <nav class="nav-list" id="sidebar-nav"></nav>
+        <div class="sidebar-footer">
+            <button class="cart-btn" id="cart-btn">
+                <i class="fa-solid fa-basket-shopping"></i>
+                <span>SAVAT</span>
+                <span class="cart-badge" id="cart-badge">0</span>
+            </button>
+        </div>
+    </aside>
+
+    <!-- MAIN -->
+    <main class="main">
+
+        <div class="hero">
+            <div class="hero-content">
+                <div class="hero-line" id="hero-line"></div>
+                <h1 id="hero-title">BURGERLAR</h1>
+                <p class="hero-desc" id="hero-desc">
+                    Yangi ingredientlar bilan tayyorlangan premium burgerlar. Har bir tishlamda lazzat!
+                </p>
+                <div class="search-row" id="search-row">
+                    <div class="search-box">
+                        <i class="fa-solid fa-magnifying-glass"></i>
+                        <input type="text" placeholder="Qidirish...">
+                    </div>
+                    <div class="filter-btn">
+                        <i class="fa-solid fa-sliders"></i>
+                    </div>
+                </div>
+                <!-- Aksiyalar bannerlar -->
+                <div class="promo-banner" id="promo-banner">
+                    <div class="promo-card">
+                        <div class="promo-badge"><span class="pct">30%</span><span class="off">OFF</span></div>
+                        <div class="promo-info">
+                            <div class="promo-title">Haftalik Chegirma</div>
+                            <div class="promo-sub">Barcha burgerlardan 30% chegirma.<br>Faqat du-shanba va seshanba kunlari.</div>
+                        </div>
+                        <i class="fa-solid fa-chevron-right promo-arrow"></i>
+                    </div>
+                    <div class="promo-card" style="animation-delay:0.07s">
+                        <div class="promo-badge"><span class="pct">2+1</span><span class="off">FREE</span></div>
+                        <div class="promo-info">
+                            <div class="promo-title">2 ta olsang, 3-si bepul</div>
+                            <div class="promo-sub">Sushi va lavash bo'limlarida.<br>Muddati: 30 aprelgacha.</div>
+                        </div>
+                        <i class="fa-solid fa-chevron-right promo-arrow"></i>
+                    </div>
+                    <div class="promo-card" style="animation-delay:0.13s">
+                        <div class="promo-badge"><span class="pct">🎁</span><span class="off">GIFT</span></div>
+                        <div class="promo-info">
+                            <div class="promo-title">Tug'ilgan kun sovg'asi</div>
+                            <div class="promo-sub">Tug'ilgan kuningizda 1 ta tort bepul.<br>Ro'yxatdan o'ting va foydalaning.</div>
+                        </div>
+                        <i class="fa-solid fa-chevron-right promo-arrow"></i>
+                    </div>
+                </div>
+            </div>
+
+            <div class="hero-img-wrap">
+                <img id="main-img" src="" alt="Premium Food">
+            </div>
+        </div>
+
+        <div class="products-wrap" id="products-wrap">
+            <div class="products-scroll" id="product-list"></div>
+        </div>
+
+    </main>
+</div>
+
+<script>
+    /* ============================================================
+       KATEGORIYALAR
+    ============================================================ */
+    const categories = {
+        'Burgerlar': {
+            title: 'BURGERLAR',
+            desc: 'Yangi ingredientlar bilan tayyorlangan premium burgerlar. Har bir tishlamda lazzat!',
+            img: 'img/Untitled.png', icon: 'fa-burger', count: 24, isPromo: false,
+            glow1: 'rgba(255,110,0,0.23)', glow2: 'rgba(255,70,0,0.09)', glowAmb: 'rgba(255,90,0,0.045)',
+        },
+        'Lavash': {
+            title: 'LAVASHLAR',
+            desc: "Yangi pishirilgan lavash ichida to'lib-toshgan ta'm va oziq-ovqat.",
+            img: 'img/lavash(2).png', icon: 'fa-bread-slice', count: 16, isPromo: false,
+            glow1: 'rgba(220,160,0,0.21)', glow2: 'rgba(200,120,0,0.08)', glowAmb: 'rgba(210,140,0,0.04)',
+        },
+        'Sushi': {
+            title: 'SUSHILAR',
+            desc: "Yaponiya oshxonasining eng yaxshi ta'mlari. Toza dengiz mahsulotlari.",
+            img: 'img/sushi.png', icon: 'fa-fish', count: 32, isPromo: false,
+            glow1: 'rgba(0,180,160,0.17)', glow2: 'rgba(0,140,130,0.07)', glowAmb: 'rgba(0,160,145,0.04)',
+        },
+        'Ichimliklar': {
+            title: 'ICHIMLIKLAR',
+            desc: 'Yangi mevalar va tabiiy ingredientlardan tayyorlangan sovutuvchi ichimliklar.',
+            img: 'img/Mojito-Transparent.png', icon: 'fa-martini-glass', count: 18, isPromo: false,
+            glow1: 'rgba(0,160,80,0.17)', glow2: 'rgba(0,120,60,0.07)', glowAmb: 'rgba(0,140,70,0.04)',
+        },
+        'Shirinliklar': {
+            title: 'TORTLAR',
+            desc: "Qo'lda tayyorlangan shirinliklar va desertlar. Har bir lahzani mazali qiling.",
+            img: 'img/shrinlik.png', icon: 'fa-cake-candles', count: 20, isPromo: false,
+            glow1: 'rgba(220,60,120,0.18)', glow2: 'rgba(180,40,100,0.07)', glowAmb: 'rgba(200,50,110,0.04)',
+        },
+        'Aksiyalar': {
+            title: 'AKSIYALAR',
+            desc: 'Bugungi maxsus takliflar va chegirmalar. Fursatni boy bermang!',
+            img: 'img/shrinlik.png', icon: 'fa-tag', count: 3, isPromo: true,
+            glow1: 'rgba(255,210,0,0.19)', glow2: 'rgba(220,170,0,0.08)', glowAmb: 'rgba(240,190,0,0.04)',
+        },
+    };
+
+    let cartCount = 0;
+
+    function updateCart() {
+        const badge = document.getElementById('cart-badge');
+        badge.style.display = cartCount > 0 ? 'flex' : 'none';
+        badge.textContent = cartCount;
+    }
+
+    function setGlow(cat) {
+        document.getElementById('glow-main').style.background =
+            `radial-gradient(circle at 64% 36%, ${cat.glow1} 0%, ${cat.glow2} 36%, transparent 66%)`;
+        document.getElementById('glow-secondary').style.background =
+            `radial-gradient(circle at 50% 50%, ${cat.glow2} 0%, transparent 58%)`;
+        document.getElementById('glow-ambient').style.background =
+            `radial-gradient(circle, ${cat.glowAmb} 0%, transparent 60%)`;
+    }
+
+    function setGhostImg(src) {
+        const ghost = document.getElementById('ghost-img');
+        ghost.classList.remove('visible');
+        setTimeout(() => {
+            ghost.src = src;
+            ghost.onload  = () => ghost.classList.add('visible');
+            ghost.onerror = () => {};
+        }, 200);
+    }
+
+    function spawnParticles(cat) {
+        const container = document.getElementById('particles');
+        container.innerHTML = '';
+        for (let i = 0; i < 14; i++) {
+            const p = document.createElement('div');
+            p.className = 'particle';
+            const sz = Math.random() * 5 + 2;
+            p.style.cssText = `
+                width:${sz}px; height:${sz}px;
+                right:${Math.random()*58+8}%;
+                top:${Math.random()*82+4}%;
+                animation-delay:${Math.random()*4}s;
+                animation-duration:${Math.random()*4+4}s;
+                background:${[cat.glow1, cat.glow2][i%2]};
+            `;
+            container.appendChild(p);
+        }
+    }
+
+    function updateUI(key, navEl) {
+        document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+        navEl.classList.add('active');
+
+        const cat = categories[key];
+        setGlow(cat);
+        setGhostImg(cat.img);
+        spawnParticles(cat);
+
+        const searchRow   = document.getElementById('search-row');
+        const promoBanner = document.getElementById('promo-banner');
+        const heroLine    = document.getElementById('hero-line');
+        const productsWrap = document.getElementById('products-wrap');
+
+        if (cat.isPromo) {
+            searchRow.style.display = 'none';
+            promoBanner.classList.add('visible');
+            heroLine.classList.add('promo');
+            productsWrap.style.display = 'none';
+        } else {
+            searchRow.style.display = 'flex';
+            promoBanner.classList.remove('visible');
+            heroLine.classList.remove('promo');
+            productsWrap.style.display = 'block';
+        }
+
+        const title = document.getElementById('hero-title');
+        const desc  = document.getElementById('hero-desc');
+        title.classList.add('changing');
+        desc.style.opacity = '0';
+        setTimeout(() => {
+            title.textContent = cat.title;
+            desc.textContent  = cat.desc;
+            title.classList.remove('changing');
+            desc.style.opacity = '1';
+        }, 270);
+
+        const img = document.getElementById('main-img');
+        img.classList.add('changing');
+        setTimeout(() => {
+            img.src = cat.img;
+            img.onerror = () => img.src = '';
+            img.classList.remove('changing');
+        }, 250);
+
+        if (!cat.isPromo) renderProducts(key, cat);
+    }
+
+    function renderProducts(key, cat) {
+        const list = document.getElementById('product-list');
+        list.innerHTML = '';
+        const prices = [8.99,12.49,9.99,15.99,11.49,7.99,13.99,10.49,6.99,14.99];
+        const count  = Math.min(cat.count, 10);
+        for (let i = 0; i < count; i++) {
+            const card = document.createElement('div');
+            card.className = 'product-card';
+            card.style.animationDelay = `${i * 0.048}s`;
+            card.innerHTML = `
+                <div class="card-img">
+                    <img src="${cat.img}" alt="${key} #${i+1}" loading="lazy">
+                </div>
+                <div class="card-name">${key} Gold #${i+1}</div>
+                <div class="card-bottom">
+                    <span class="card-price">$${prices[i % prices.length]}</span>
+                    <button class="add-btn"><i class="fa-solid fa-plus"></i></button>
+                </div>
+            `;
+            card.querySelector('.add-btn').addEventListener('click', e => {
+                e.stopPropagation();
+                cartCount++;
+                updateCart();
+                const btn = e.currentTarget;
+                btn.style.cssText = 'background:var(--accent);border-color:var(--accent);color:#000';
+                btn.innerHTML = '<i class="fa-solid fa-check"></i>';
+                setTimeout(() => {
+                    btn.style.cssText = '';
+                    btn.innerHTML = '<i class="fa-solid fa-plus"></i>';
+                }, 650);
+            });
+            list.appendChild(card);
+        }
+    }
+
+    function init() {
+        const nav   = document.getElementById('sidebar-nav');
+        const icons = {
+            'Burgerlar':'fa-burger','Lavash':'fa-bread-slice',
+            'Sushi':'fa-fish','Ichimliklar':'fa-martini-glass',
+            'Shirinliklar':'fa-cake-candles','Aksiyalar':'fa-tag',
+        };
+        Object.keys(categories).forEach((key, i) => {
+            const cat = categories[key];
+            if (key === 'Aksiyalar') {
+                const div = document.createElement('div');
+                div.className = 'nav-divider';
+                nav.appendChild(div);
+            }
+            const item = document.createElement('div');
+            item.className = `nav-item${cat.isPromo ? ' promo-item' : ''}${i === 0 ? ' active' : ''}`;
+            item.innerHTML = `
+                <div class="nav-icon"><i class="fa-solid ${icons[key]}"></i></div>
+                <span>${key}</span>
+                <span class="nav-count">${cat.count}</span>
+            `;
+            item.addEventListener('click', () => updateUI(key, item));
+            nav.appendChild(item);
+        });
+        updateUI('Burgerlar', nav.querySelector('.nav-item'));
+    }
+
+    init();
+</script>
+</body>
+</html>
